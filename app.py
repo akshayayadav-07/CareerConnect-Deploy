@@ -27,7 +27,6 @@ class User(db.Model):
 # ==============================
 # JOB DATABASE
 # ==============================
-
 class Job(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(150), nullable=False)
@@ -35,13 +34,14 @@ class Job(db.Model):
     location = db.Column(db.String(100), nullable=False)
     salary = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text, nullable=False)
+    recruiter_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
-    recruiter_id = db.Column(
-        db.Integer,
-        db.ForeignKey("user.id"),
-        nullable=False
-    )
 
+class Application(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    job_id = db.Column(db.Integer, db.ForeignKey("job.id"), nullable=False)
+    status = db.Column(db.String(30), default="Applied")
 
 # ==============================
 # HOME PAGE
@@ -108,7 +108,8 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-
+ 
+        
     if request.method == "POST":
 
         email = request.form.get("email", "").strip().lower()
@@ -249,6 +250,68 @@ def job_details(job_id):
         return "Job not found", 404
 
     return render_template("job_details.html", job=job)
+# APPLY FOR JOB
+@app.route("/apply/<int:job_id>", methods=["POST"])
+def apply_job(job_id):
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    user = db.session.get(User, session["user_id"])
+
+    if not user or user.role != "Job Seeker":
+        flash("Only Job Seekers can apply.")
+        return redirect(url_for("job_details", job_id=job_id))
+
+    job = db.session.get(Job, job_id)
+
+    if not job:
+        return "Job not found", 404
+
+    existing = Application.query.filter_by(
+        user_id=user.id, job_id=job.id
+    ).first()
+
+    if existing:
+        flash("You have already applied for this job.")
+    else:
+        application = Application(user_id=user.id, job_id=job.id)
+        db.session.add(application)
+        db.session.commit()
+        flash("Application submitted successfully!")
+
+    return redirect(url_for("job_details", job_id=job_id))
+# APPLY FOR JOB
+@app.route("/apply/<int:job_id>", methods=["POST"])
+def apply_job(job_id):
+
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+
+    user = db.session.get(User, session["user_id"])
+
+    if not user or user.role != "Job Seeker":
+        flash("Only Job Seekers can apply.")
+        return redirect(url_for("job_details", job_id=job_id))
+
+    job = db.session.get(Job, job_id)
+
+    if not job:
+        return "Job not found", 404
+
+    existing = Application.query.filter_by(
+        user_id=user.id, job_id=job.id
+    ).first()
+
+    if existing:
+        flash("You have already applied for this job.")
+    else:
+        application = Application(user_id=user.id, job_id=job.id)
+        db.session.add(application)
+        db.session.commit()
+        flash("Application submitted successfully!")
+
+    return redirect(url_for("job_details", job_id=job_id))
 
 
 # ==============================

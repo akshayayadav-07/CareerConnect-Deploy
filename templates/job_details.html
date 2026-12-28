@@ -20,8 +20,16 @@
     <h3>Job Description</h3>
 
     <p>{{ job.description }}</p>
+{% if session.get('user_id') %}
+    <form method="POST" action="{{ url_for('apply_job', job_id=job.id) }}">
+        <button type="submit">Apply Now</button>
+    </form>
+{% else %}
+    <a href="{{ url_for('login') }}">Login to Apply</a>
+{% endif %}
 
-    <a href="{{ url_for('jobs') }}">Back to Jobs</a>
+<a href="{{ url_for('jobs') }}">Back to Jobs</a>
+    <a href="{{ url_for('jobs') }}">
 
 </div>
 
