@@ -12,10 +12,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 db = SQLAlchemy(app)
 
 
-# ==============================
 # USER DATABASE
-# ==============================
-
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -24,9 +21,7 @@ class User(db.Model):
     role = db.Column(db.String(20), nullable=False)
 
 
-# ==============================
 # JOB DATABASE
-# ==============================
 class Job(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(150), nullable=False)
@@ -34,33 +29,29 @@ class Job(db.Model):
     location = db.Column(db.String(100), nullable=False)
     salary = db.Column(db.String(100), nullable=False)
     description = db.Column(db.Text, nullable=False)
-    recruiter_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    recruiter_id = db.Column(
+        db.Integer, db.ForeignKey("user.id"), nullable=False
+    )
 
 
+# APPLICATION DATABASE
 class Application(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     job_id = db.Column(db.Integer, db.ForeignKey("job.id"), nullable=False)
     status = db.Column(db.String(30), default="Applied")
 
-# ==============================
-# HOME PAGE
-# ==============================
 
+# HOME PAGE
 @app.route("/")
 def home():
     return render_template("index.html")
 
 
-# ==============================
 # REGISTRATION
-# ==============================
-
 @app.route("/register", methods=["GET", "POST"])
 def register():
-
     if request.method == "POST":
-
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -84,12 +75,10 @@ def register():
             flash("Email already registered!")
             return redirect(url_for("register"))
 
-        hashed_password = generate_password_hash(password)
-
         new_user = User(
             name=name,
             email=email,
-            password=hashed_password,
+            password=generate_password_hash(password),
             role=role
         )
 
@@ -102,26 +91,18 @@ def register():
     return render_template("register.html")
 
 
-# ==============================
 # LOGIN
-# ==============================
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
- 
-        
     if request.method == "POST":
-
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
         user = User.query.filter_by(email=email).first()
 
         if user and check_password_hash(user.password, password):
-
             session.clear()
             session["user_id"] = user.id
-
             flash("Login successful!")
             return redirect(url_for("dashboard"))
 
@@ -130,13 +111,9 @@ def login():
     return render_template("login.html")
 
 
-# ==============================
 # DASHBOARD
-# ==============================
-
 @app.route("/dashboard")
 def dashboard():
-
     if "user_id" not in session:
         return redirect(url_for("login"))
 
@@ -149,27 +126,17 @@ def dashboard():
     return render_template("dashboard.html", user=user)
 
 
-# ==============================
 # LOGOUT
-# ==============================
-
 @app.route("/logout")
 def logout():
-
     session.clear()
-
     flash("You have logged out successfully.")
-
     return redirect(url_for("home"))
 
 
-# ==============================
 # ADD NEW JOB
-# ==============================
-
 @app.route("/add_job", methods=["GET", "POST"])
 def add_job():
-
     if "user_id" not in session:
         return redirect(url_for("login"))
 
@@ -180,7 +147,6 @@ def add_job():
         return redirect(url_for("jobs"))
 
     if request.method == "POST":
-
         title = request.form.get("title", "").strip()
         company = request.form.get("company", "").strip()
         location = request.form.get("location", "").strip()
@@ -204,56 +170,44 @@ def add_job():
         db.session.commit()
 
         flash("Job posted successfully!")
-
         return redirect(url_for("jobs"))
 
     return render_template("add_job.html")
 
 
-# ==============================
 # DISPLAY AND SEARCH JOBS
-# ==============================
-
 @app.route("/jobs")
 def jobs():
-
     search = request.args.get("search", "").strip()
     location = request.args.get("location", "").strip()
 
     query = Job.query
 
     if search:
-        query = query.filter(
-            Job.title.ilike(f"%{search}%")
-        )
+        query = query.filter(Job.title.ilike(f"%{search}%"))
 
     if location:
-        query = query.filter(
-            Job.location.ilike(f"%{location}%")
-        )
+        query = query.filter(Job.location.ilike(f"%{location}%"))
 
     all_jobs = query.order_by(Job.id.desc()).all()
 
     return render_template("jobs.html", jobs=all_jobs)
 
 
-# ==============================
 # JOB DETAILS
-# ==============================
-
 @app.route("/job/<int:job_id>")
 def job_details(job_id):
-
     job = db.session.get(Job, job_id)
 
     if not job:
         return "Job not found", 404
 
     return render_template("job_details.html", job=job)
+
+
 # APPLY FOR JOB
 @app.route("/apply/<int:job_id>", methods=["POST"])
 def apply_job(job_id):
-
     if "user_id" not in session:
         return redirect(url_for("login"))
 
@@ -269,44 +223,17 @@ def apply_job(job_id):
         return "Job not found", 404
 
     existing = Application.query.filter_by(
-        user_id=user.id, job_id=job.id
+        user_id=user.id,
+        job_id=job.id
     ).first()
 
     if existing:
         flash("You have already applied for this job.")
     else:
-        application = Application(user_id=user.id, job_id=job.id)
-        db.session.add(application)
-        db.session.commit()
-        flash("Application submitted successfully!")
-
-    return redirect(url_for("job_details", job_id=job_id))
-# APPLY FOR JOB
-@app.route("/apply/<int:job_id>", methods=["POST"])
-def apply_job(job_id):
-
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
-    user = db.session.get(User, session["user_id"])
-
-    if not user or user.role != "Job Seeker":
-        flash("Only Job Seekers can apply.")
-        return redirect(url_for("job_details", job_id=job_id))
-
-    job = db.session.get(Job, job_id)
-
-    if not job:
-        return "Job not found", 404
-
-    existing = Application.query.filter_by(
-        user_id=user.id, job_id=job.id
-    ).first()
-
-    if existing:
-        flash("You have already applied for this job.")
-    else:
-        application = Application(user_id=user.id, job_id=job.id)
+        application = Application(
+            user_id=user.id,
+            job_id=job.id
+        )
         db.session.add(application)
         db.session.commit()
         flash("Application submitted successfully!")
@@ -314,12 +241,8 @@ def apply_job(job_id):
     return redirect(url_for("job_details", job_id=job_id))
 
 
-# ==============================
 # RUN WEBSITE
-# ==============================
-
 if __name__ == "__main__":
-
     with app.app_context():
         db.create_all()
 
