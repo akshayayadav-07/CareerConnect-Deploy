@@ -10,26 +10,31 @@
 <div class="job-details">
 
     <h1>{{ job.title }}</h1>
-
     <h2>{{ job.company }}</h2>
 
     <p><b>Location:</b> {{ job.location }}</p>
-
     <p><b>Salary:</b> {{ job.salary }}</p>
 
     <h3>Job Description</h3>
-
     <p>{{ job.description }}</p>
-{% if session.get('user_id') %}
-    <form method="POST" action="{{ url_for('apply_job', job_id=job.id) }}">
-        <button type="submit">Apply Now</button>
-    </form>
-{% else %}
-    <a href="{{ url_for('login') }}">Login to Apply</a>
-{% endif %}
 
-<a href="{{ url_for('jobs') }}">Back to Jobs</a>
-    <a href="{{ url_for('jobs') }}">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p class="success-message">{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% if session.get('user_id') %}
+        <form method="POST" action="{{ url_for('apply_job', job_id=job.id) }}">
+            <button type="submit">Apply Now</button>
+        </form>
+    {% else %}
+        <a href="{{ url_for('login') }}">Login to Apply</a>
+    {% endif %}
+
+    <a href="{{ url_for('jobs') }}">Back to Jobs</a>
 
 </div>
 
